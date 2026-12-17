@@ -6,10 +6,9 @@ from flask import render_template
 from flask import request
 from flask import url_for
 from werkzeug.exceptions import abort
-
 from .auth import login_required
 from .db import get_db
-
+from .validation import validate_post
 bp = Blueprint("blog", __name__)
 
 
@@ -64,7 +63,17 @@ def create():
     if request.method == "POST":
         title = request.form["title"]
         body = request.form["body"]
+        errors = validate_post(title, body)
+
+        if errors:
+            return render_template(
+            "blog/create.html",
+            errors=errors,
+            title=title,
+            body=body
+        )
         error = None
+
 
         if not title:
             error = "Title is required."
@@ -85,6 +94,7 @@ def create():
 
 @bp.route("/<int:id>/update", methods=("GET", "POST"))
 @login_required
+
 def update(id):
     """Update a post if the current user is the author."""
     post = get_post(id)
@@ -92,22 +102,34 @@ def update(id):
     if request.method == "POST":
         title = request.form["title"]
         body = request.form["body"]
-        error = None
 
-        if not title:
-            error = "Title is required."
+        errors = validate_post(title, body)
 
-        if error is not None:
-            flash(error)
-        else:
-            db = get_db()
-            db.execute(
-                "UPDATE post SET title = ?, body = ? WHERE id = ?", (title, body, id)
+        if errors:
+            return render_template(
+                "blog/update.html",
+                post=post,
+                errors=errors,
+                title=title,
+                body=body
             )
-            db.commit()
-            return redirect(url_for("blog.index"))
 
-    return render_template("blog/update.html", post=post)
+        db = get_db()
+        db.execute(
+            "UPDATE post SET title = ?, body = ? WHERE id = ?",
+            (title.strip(), body, id)
+        )
+        db.commit()
+
+        return redirect(url_for("blog.index"))
+
+    return render_template(
+        "blog/update.html",
+        post=post,
+        title=post["title"],
+        body=post["body"]
+    )
+
 
 
 @bp.route("/<int:id>/delete", methods=("POST",))

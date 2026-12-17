@@ -8,8 +8,14 @@
   <form method="post">
     <label for="title">Title</label>
     <input name="title" id="title" value="{{ request.form['title'] }}" required>
+    {% if errors and errors.get('title') %}
+    <p style="color: red;">{{ errors.get('title') }}</p>
+    {% endif %}
     <label for="body">Body</label>
     <textarea name="body" id="body">{{ request.form['body'] }}</textarea>
+    {% if errors and errors.get('body') %}
+    <p style="color: red;">{{ errors.get('body') }}</p>
+    {% endif %}
     <input type="submit" value="Save">
   </form>
 {% endblock %}
